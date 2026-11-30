@@ -1235,6 +1235,38 @@ html[data-mode] .lkh{font-size:var(--t3)}
 .seg{display:inline-flex;border:1px solid #BFCCDA;border-radius:999px;overflow:hidden;background:#fff;margin:0 .1rem}.seg button{border:0;background:none;font:inherit;font-size:.92rem;font-weight:700;color:#7a8a9a;padding:.3rem .9rem;cursor:pointer;white-space:nowrap}.seg button.on{background:#00457f;color:#fff}
 .nh.v7sw .v7tel{margin-left:auto;display:inline-flex;align-items:center;font-size:.98rem;font-weight:800;color:#1F7A4D;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.28em;white-space:nowrap;padding:.35rem .1rem;border:0;background:none;height:auto}.nh.v7sw .v7tel:active{opacity:.6}.nh.v7sw .ntd{flex-basis:100%}.v7c1.shut{border-color:#b8c2cd;background:#f3f5f7}html .v7c1.shut .v7big:disabled{background:#c9d0d8;color:#56616d;cursor:default;box-shadow:none;animation:none}
 </style>
+<script id="p16fit">
+/* 한 화면 맞춤 (작은 폰·화면 최대 확대): 넘치면 1) 간격을 촘촘히 2) 글씨·간격을 같은 비율로 조금 줄임 (최소 80%) */
+window.scrFit=function(on,need){
+  var r=document.documentElement; r.style.fontSize=''; r.classList.remove('fshort'); if(!on||window.__noFit) return;
+  try{ scrollTo(0,0); }catch(e){}
+  if(need()<=0) return;
+  r.classList.add('fshort'); if(need()<=0) return;
+  var base=parseFloat(getComputedStyle(r).fontSize), sc=1, MIN=.8;
+  for(var i=0;i<14;i++){ var o=need(); if(o<=0||sc<=MIN) break; sc=Math.max(MIN, i<4? sc*Math.max(.96,1-o/innerHeight*.7) : sc-.012); r.style.fontSize=(base*sc).toFixed(2)+'px'; }
+};
+window.scrBottom=function(host){ var b=0; if(!host) return 0; host.querySelectorAll('*').forEach(function(e){ if(e.offsetParent===null) return; var q=e.getBoundingClientRect(); if(q.height>0&&q.width>0) b=Math.max(b,q.bottom); }); return b; };
+</script>
+<script>
+function nFit(){ scrFit(TAB==='apply'&&!FPV,function(){ const nv=document.querySelector('.v7nav'); const av=(nv&&nv.getClientRects().length)?nv.getBoundingClientRect().top:innerHeight; return Math.round(scrBottom(document.querySelector('.v7ap'))-av+4); }); }
+</script>
+<style id="p16">
+html.fshort .tlc{padding:.6rem .85rem!important;margin-bottom:.5rem!important}
+html.fshort .tls .tln{width:2.1rem!important;height:2.1rem!important;margin-top:.45rem!important}
+html.fshort .tlh{min-height:1.5rem!important}
+html.fshort .tlh b{line-height:1.5rem!important}
+html.fshort .tlb{margin-top:.15rem!important}
+html.fshort .v7pad{padding:.8rem 1rem .6rem!important;gap:.6rem!important}
+html.fshort .tlc{gap:.3rem!important}
+html.fshort .tgo{min-height:2.75rem!important}
+html.fshort .v7sm a,html.fshort .v7sm button{min-height:2rem!important}
+html.fshort .v7hn{font-size:1.5rem}
+</style>
+<style id="p17">
+html .v7t{gap:.35rem!important;align-items:center!important;justify-content:center!important}
+html .v7t svg{width:clamp(30px,9vw,40px)!important;height:clamp(30px,9vw,40px)!important;display:block}
+html .v7t span{font-size:clamp(13px,3.9vw,17px)!important;line-height:1!important;top:0!important;margin:0!important;padding:0!important;display:block}
+</style>
 </head>
 <style id="v7css">
 /* ===== v7 신청·조회 개편: 하단 알약 탭 · 세로 타임라인 · 회원 등록 ===== */
@@ -1457,7 +1489,7 @@ const MOCK={
 };
 /* 서버(Code.gs)가 해 줘야 하는 것
    getNotice() → {name,today,classStart,classEnd,tel,signupOpen,signupUrl,fitUrl,fit:{start,end,closed,open,close},items:[{d,e,k,t,c}]}
-   lookupAll(이름,전화(숫자),비밀번호) → {ok,found,cls:{label,status:'wait|ok|hold|cxl',req:'|pend-chg|pend-cnl|cnl-done',title,msg(상태표 문구),why(취소 사유),last:{result:'승인'|'반려',type,at}},fit:{status:'booked|done|ended|cancelled|none',date,time,last}}
+   lookupAll(이름,전화(숫자),비밀번호) → {ok,found,cls:{label,status:'wait|ok|hold|cxl',req:'|pend-chg|pend-cnl|cnl-done',title,msg(상태표 문구),why(취소 사유),last:{result:'승인'|'반려',type,at}},fit:{status:'booked|hold|done|ended|cancelled|none',date,time,last}}
    memberAct(이름,전화,비밀번호,'cls'|'fit','chg'|'cnl',direct) → {ok,msg}   direct=false 면 관리자 승인 요청으로 저장 */
 let LKC='',LKNOPW=false,PUB=null,today='',NV='w',SELD='',MORE=false,SHEET=0,LKR=0,LK=null,ACT=null,PWS=false,BUSY=0,LKERR='',LI={nm:'',ph:'',pw:''};
 const EVC={'휴강':'ev4','휴관':'ev1','행사':'ev2','공지':'ev3'};
@@ -1583,7 +1615,7 @@ function calHtml(){
   const range=w?dshI(a0).replace(/\(.\)/,'')+' ~ '+dshI(a6).replace(/\(.\)/,''):d0.getFullYear()+'년 '+(d0.getMonth()+1)+'월';
   const alw='';
   const tel1=telHref(tel()), sw='<span class="seg" role="group" aria-label="보기 바꾸기"><button type="button" class="'+(w?'on':'')+'" aria-pressed="'+(w?'true':'false')+'" onclick="setNV(\'w\')">주간</button><button type="button" class="'+(w?'':'on')+'" aria-pressed="'+(w?'false':'true')+'" onclick="setNV(\'m\')">월간</button></span>';
-  return '<div class="nsec"><div class="nh v7sw"><span class="nmv"><button class="nvp" onclick="mvP(-1)" aria-label="이전">‹</button><b class="v7month" aria-live="polite">'+((w?(per.indexOf(SELD)>=0?P(SELD):addD(wkStart(),7)):mAnc()).getMonth()+1)+'월</b><button class="nvp" onclick="mvP(1)" aria-label="다음">›</button></span>'+sw+((w?OFW:OFM)?'<button class="ntd" onclick="goToday()">오늘로 돌아가기</button>':'')+'</div>'
+  return '<div class="nsec"><div class="nh v7sw"><span class="nmv"><button class="nvp" onclick="mvP(-1)" aria-label="이전"><svg viewBox="0 0 12 20" width="11" height="18" aria-hidden="true"><path d="M9 3L3 10l6 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b class="v7month" aria-live="polite">'+((w?(per.indexOf(SELD)>=0?P(SELD):addD(wkStart(),7)):mAnc()).getMonth()+1)+'월</b><button class="nvp" onclick="mvP(1)" aria-label="다음"><svg viewBox="0 0 12 20" width="11" height="18" aria-hidden="true"><path d="M3 3l6 7-6 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>'+sw+((w?OFW:OFM)?'<button class="ntd" onclick="goToday()">오늘로 돌아가기</button>':'')+'</div>'
    +(w?calWeek():calMonth())+dh+list+'</div>';
 }
 /* v7 화면은 아래 '신청·조회 개편' 블록에서 그림 */
@@ -1677,24 +1709,26 @@ function beforeView(){
   if(ph==='closed') return closedView();
   const L=openRows();
   if(ph==='before'&&L.length){ const first=L.filter(c=>!c.done&&c.start).map(c=>c.start).sort()[0]||'';
-    return '<div class="v7pad"><div class="v7hd oph"><b>'+(first?(dDiff(first)===0?'오늘':mdw(first))+'부터<br>':'')+'신청 가능합니다.</b></div>'+openHtml(L)+'</div>'; }
+    return '<div class="v7pad"><div class="v7hd oph"><b>'+(pt('preTitle')?nl2br(pt('preTitle')):(first?(dDiff(first)===0?'오늘':mdw(first))+'부터<br>':'')+'신청 가능합니다.')+'</b>'+(pt('preMsg')?'<span>'+nl2br(pt('preMsg'))+'</span>':'')+'</div>'+openHtml(L)+'</div>'; }
   const st=ph==='before'?S.start:'';
-  return '<div class="v7mid"><b class="e0">'+(st?openAt(st)+'부터<br>신청 가능합니다.':'지금은 신청 기간이 아니에요.')+'</b></div>';
+  const bf=ph==='before';
+  return '<div class="v7mid"><b class="e0">'+(bf&&pt('preTitle')?nl2br(pt('preTitle')):st?openAt(st)+'부터<br>신청 가능합니다.':'지금은 신청 기간이 아니에요.')+'</b>'+(bf&&pt('preMsg')?'<span class="e2">'+nl2br(pt('preMsg'))+'</span>':'')+'</div>';
 }
+const pt=k=>String((PUB&&PUB[k])||'').trim();   // 관리자설정 > 수강신청 > 수업 기간의 신청 전·신청 중 문구
 function newView(){
   const cs=PUB.classStart&&today<PUB.classStart?mdK(PUB.classStart)+' 수업이 시작돼요.':'신청하면 회원으로 자동 저장돼요.';
   const L=openRows();
-  return '<div class="v7pad"><div class="v7hd"><b>수강 신청을 받고 있어요</b><span>'+cs+'</span></div>'
+  return '<div class="v7pad"><div class="v7hd"><b>'+(pt('openTitle')?nl2br(pt('openTitle')):'수강 신청을 받고 있어요')+'</b><span>'+(pt('openMsg')?nl2br(pt('openMsg')):cs)+'</span></div>'
    +'<div class="v7c1"><div><b>수강 신청</b><span>이름과 전화번호로 신청해요.</span></div><button type="button" class="v7big" onclick="goUrl(signupUrl())">신청하기</button></div>'
    +'<div class="v7c2"><b>수강신청을 완료하셨나요?</b><button type="button" class="v7ulk in" onclick="startReg()">회원 등록</button></div>'+(L.length?openHtml(L):'')+'</div>';
 }
 /* 이 폰에 회원코드는 있는데 아직 못 불러온 상태 (불러오는 중 · 연결 실패 · 코드를 못 찾음) */
 function savedView(){
   if(LKST==='load'||!LKST) return '<div class="v7mid"><span class="e2">불러오는 중…</span></div>';
-  if(LKST==='net') return '<div class="v7pad"><div class="v7hd"><b>불러오지 못했어요</b><span>'+nl2br(RERRM)+'</span></div><button type="button" class="pri" onclick="loadMember()">다시 불러오기</button><div class="v7sm"><button type="button" onclick="reReg()">회원등록 변경하기</button></div></div>';
-  return '<div class="v7pad"><div class="v7hd"><b>회원 정보를 찾지 못했어요</b><span>이 폰에 저장된 정보가 맞지 않아요.<br>'+(regOk()?'회원등록을 다시 해 주세요.':'센터로 문의해 주세요.')+'</span></div>'+(regOk()?'<button type="button" class="pri" onclick="reReg()">회원등록 변경하기</button>':'')+'</div>';
+  if(LKST==='net') return '<div class="v7pad"><div class="v7hd"><b>불러오지 못했어요</b><span>'+nl2br(RERRM)+'</span></div><button type="button" class="pri" onclick="loadMember()">다시 불러오기</button><div class="v7sm"><button type="button" onclick="reReg()">회원 변경하기</button></div></div>';
+  return '<div class="v7pad"><div class="v7hd"><b>회원 정보를 찾지 못했어요</b><span>이 폰에 저장된 정보가 맞지 않아요.<br>'+(regOk()?'회원등록을 다시 해 주세요.':'센터로 문의해 주세요.')+'</span></div>'+(regOk()?'<button type="button" class="pri" onclick="reReg()">회원 변경하기</button>':'')+'</div>';
 }
-/* 회원등록 변경하기: 이 폰의 회원 등록을 풀고 처음(등록 전) 화면으로 → 거기서 [회원 등록]을 다시 누름 */
+/* 회원 변경하기: 이 폰의 회원 등록을 풀고 처음(등록 전) 화면으로 → 거기서 [회원 등록]을 다시 누름 */
 function reReg(){ ACT=null; mcSet(''); LK=null; LKST=''; RV=''; RERR=''; try{ if(typeof meClear==='function') meClear(); }catch(e){} draw(); try{ window.scrollTo(0,0); }catch(e){} }
 
 /* ---- 회원 등록 (이름·전화번호 → 비밀번호 → 회원코드) ---- */
@@ -1751,7 +1785,7 @@ function actK(k,tp){ ACT={k,t:tp}; draw(); }
 function toastMsg(m){ let t=$('ntoast'); if(!t){ t=document.createElement('div'); t.id='ntoast'; t.style.cssText='position:fixed;left:50%;bottom:5.5rem;transform:translateX(-50%);z-index:95;background:#2f3a45;color:#fff;padding:.7rem 1.1rem;border-radius:12px;font-weight:700;font-size:var(--t4);white-space:pre-line;text-align:center;max-width:90vw;box-shadow:0 6px 18px rgba(0,0,0,.25)'; document.body.appendChild(t); } t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>{ t.style.display='none'; },3200); }
 function confirmHtml(){
   const k=ACT.k, tp=ACT.t, open=k==='cls'?clsOn()&&!LK.hash:true; let h,s,gl;
-  if(k==='fit'){ if(tp==='cnl'){ h='예약을 취소할까요?'; s='<span style="color:#a32020;font-weight:800">'+WARN+'</span>'; gl='예약 취소하기'; }
+  if(k==='fit'){ if(tp==='cnl'){ h='예약을 취소할까요?'; s='<span style="color:#a32020;font-weight:800">'+(((LK||{}).cls||{}).sheet==='확정'?'수강 확정은 유지돼요.<br>예약 취소 시 담당자와 상의 바랍니다.':WARN)+'</span>'; gl='예약 취소하기'; }
                  else { h='예약을 변경할까요?'; s='새로 고르기 전까지는 그대로예요.'; gl='변경하러 가기'; } }
   else if(open){ if(tp==='cnl'){ h='정말 취소할까요?'; s='취소하면 신청한 자리가 사라져요.'; gl='취소하기'; }
             else { h='변경할까요?'; s='새로 고르기 전까지는 그대로예요.'; gl='변경하러 가기'; } }
@@ -1831,18 +1865,19 @@ function sheetHtml(){ return '<div class="lkdim"><div class="lksheet"><div class
 
 /* ---- 회원 화면: 세로 타임라인 (신청 › 예약 › 확정) ---- */
 function tlStep(x,last){
-  const tg={done:'완료',now:'진행 중',next:'예정',lock:'잠김'}[x.t], nd=x.t==='done'?sv(IC.chk,22):x.t==='lock'?sv(IC.lock,20):'<span>'+x.n+'</span>';
+  const tg=x.tag||{done:'완료',now:'진행 중',next:'예정',lock:'잠김'}[x.t], nd=x.t==='done'?sv(IC.chk,22):x.t==='lock'?sv(IC.lock,20):'<span>'+x.n+'</span>';
   return '<div class="tls"><div class="tlc0"><div class="tln '+x.t+'">'+nd+'</div>'+(last?'':'<div class="tlr'+(x.t==='done'?' on':'')+'"></div>')+'</div>'
-   +'<div class="tlc '+x.t+(last?' last':'')+'"><div class="tlh"><b>'+x.k+'</b><span class="tlg '+x.t+'">'+tg+'</span></div><div class="tlb">'+x.sub+'</div>'+(x.html||'')+'</div></div>';
+   +'<div class="tlc '+x.t+(last?' last':'')+'"><div class="tlh"><b>'+x.k+'</b><span class="tlg '+x.t+(x.tagc||'')+'">'+tg+'</span></div><div class="tlb">'+x.sub+'</div>'+(x.html||'')+'</div></div>';
 }
 function memberView(){
   const c=LK.cls, f=LK.fit||{}, sh=c.sheet, st=c.status, rq=c.req||'';
   if(st==='cxl'||rq==='cnl-done') return cxlView();
-  const nofit=PUB.fitOn===false, ph=fitPhase(), F=fcfg(), wl=sh==='대기', fl=lastNote(f.last);
-  const steps=[{t:'done',k:'신청',sub:esc(c.label||'')+' 신청완료',html:'@@MG@@'}];
+  const nofit=PUB.fitOn===false&&f.status!=='booked', ph=fitPhase(), F=fcfg(), wl=sh==='대기', fl=lastNote(f.last);
+  const steps=[{t:'done',k:'신청',sub:esc(c.label||'')+' 신청완료',tag:wl?'대기'+(c.wait?' '+esc(c.wait)+'번':' 중'):'',tagc:wl?' wt':'',html:'@@MG@@'}];
   if(!nofit){
     let x;
     if(wl) x={t:'lock',k:'예약',sub:'잠겨 있어요'};
+    else if(f.status==='hold') x={t:'lock',k:'예약',tag:'보류',sub:'예약 보류',html:fitOn()?'<button type="button" class="tgo" onclick="goFit()">예약하기 ›</button>':'<div class="tlm">센터로 문의해 주세요.</div>'};
     else if(st==='hold'&&f.status!=='booked'&&f.status!=='done') x={t:'lock',k:'예약',sub:'예약 보류',html:fitOn()?'<button type="button" class="tgo" onclick="goFit()">체력측정 예약 바로가기 ›</button>':''};
     else if(f.status==='done') x={t:'done',k:'예약',sub:'측정 완료 · '+dlabI(f.date)};
     else if(f.status==='booked') x={t:'now',k:'예약',sub:dlabI(f.date)+' '+esc(f.time)+' 예약',
@@ -1854,7 +1889,9 @@ function memberView(){
     steps.push(x);
   }
   let y;
-  if(sh==='확정'){ const sd=PUB.classStart&&today<PUB.classStart?mdK(PUB.classStart)+' 수업 시작':(c.msg||'수업에서 만나요.');
+  const need=sh==='확정'&&!nofit&&f.status!=='done';   // 수강은 확정 · 체력측정은 아직
+  if(need){ y={t:'done',k:'확정',sub:'수강 확정',html:'<div class="okbox"><b>수강신청은 확정되었어요</b><span>체력측정은 꼭 진행해 주세요.</span></div>'}; }
+  else if(sh==='확정'){ const sd=PUB.classStart&&today<PUB.classStart?mdK(PUB.classStart)+' 수업 시작':(c.msg||'수업에서 만나요.');
     y={t:'done',k:'확정',sub:'확정 완료',html:'<div class="okbox"><b>'+esc(c.cls||'')+' 참여 완료</b><span>'+esc(sd)+'</span></div>'}; }
   else if(st==='hold'&&f.status!=='booked'&&f.status!=='done') y={t:'lock',k:'확정',sub:'수강 보류',html:'<div class="tlm">체력측정이 완료되어야 확정돼요.</div>'};
   else if(wl) y={t:'lock',k:'확정',sub:'잠겨 있어요'};
@@ -1868,24 +1905,23 @@ function memberView(){
   else if(st==='wait') mg='<div class="tla" data-nofit><button type="button" onclick="actK(\'cls\',\'chg\')">수업변경</button><button type="button" onclick="actK(\'cls\',\'cnl\')">수업취소</button></div>';
   steps[0].html=mg;
   const th=telHref(c.staffTel||LK.staffTel||tel());
-  return '<div class="v7pad"><div class="v7hd"><div class="v7hl"><span class="v7hn"><em>'+esc(LK.mname||LK.mcode||'')+'</em>님 반갑습니다.</span>'+(wl?'<span class="v7wb">대기 '+esc(c.wait||'')+'번</span>':'')+'</div><span>'+(nofit?'신청 › 확정':'신청 › 예약 › 확정')+' 순서로 진행돼요.</span></div>'
+  return '<div class="v7pad"><div class="v7hd"><div class="v7hl"><span class="v7hn"><em>'+esc(LK.mname||LK.mcode||'')+'</em>님 반갑습니다.</span>'+(regOk()?'<button type="button" class="v7me" onclick="reReg()">회원 변경하기</button>':'')+'</div><span>'+(need?'수강은 확정 · 체력측정을 진행해 주세요.':(nofit?'신청 › 확정':'신청 › 예약 › 확정')+' 순서로 진행돼요.')+'</span></div>'
    +(rq?'':(c.last?'<div class="v7ln">'+lastNote(c.last)+'</div>':''))
    +'<div class="v7tl">'+steps.map((x,i)=>tlStep(x,i===steps.length-1)).join('')+'</div>'
-   +(th?'<div class="v7sm"><a href="'+th+'">담당자 연결</a></div>':'')
-   +(regOk()?'<div class="v7sm"><button type="button" onclick="reReg()">회원등록 변경하기</button></div>':'')+'</div>';
+   +(th?'<div class="v7sm"><a class="v7staff" href="'+th+'"><span class="v7stl">'+PHONE_SVG+'<span>담당자 연결'+(String(LK.staff||c.staff||'').trim()?'('+esc(String(LK.staff||c.staff).trim())+')':'')+'</span></span></a></div>':'')+'</div>';
 }
 function cxlView(){
   const c=LK.cls;
   return '<div class="v7pad"><div class="v7hd"><b><em class="v7cd">'+esc(LK.mname||LK.mcode||'')+'</em>님</b><span>신청이 취소되었어요.</span></div><div class="rcard off"><small>수강신청</small><b>'+esc(c.label||'')+'</b><small style="margin-top:.3rem">'+nl2br(c.why||'자세한 내용은 센터로 문의해 주세요.')+'</small></div>'
    +(clsOn()?'<button type="button" class="pri" onclick="goUrl(signupUrl())">다시 신청하기</button>':'')
-   +(regOk()?'<div class="v7sm"><button type="button" onclick="reReg()">회원등록 변경하기</button></div>':'')+'</div>';
+   +(regOk()?'<div class="v7sm"><button type="button" onclick="reReg()">회원 변경하기</button></div>':'')+'</div>';
 }
 function draw(){
   if(!PUB) return;
-  $('scr').innerHTML=drawNotice(); $('sheetHost').innerHTML=(ACT&&LK)?sheetHtml():''; gcovFit();
+  $('scr').innerHTML=drawNotice(); $('sheetHost').innerHTML=(ACT&&LK)?sheetHtml():''; nFit(); gcovFit();
 }
 function gcovFit(){ const c=$('gcov'); if(!c) return; const w=c.parentElement, r=w.getBoundingClientRect(), sc=$('scr').getBoundingClientRect(); c.style.top=Math.max(0,r.bottom+6)+'px'; c.style.left=sc.left+'px'; c.style.width=sc.width+'px'; }
-addEventListener('resize',gcovFit); addEventListener('scroll',gcovFit,true);
+addEventListener('resize',gcovFit); { let rT; addEventListener('resize',()=>{ clearTimeout(rT); rT=setTimeout(()=>{ const a=document.activeElement; if(a&&/INPUT|TEXTAREA/.test(a.tagName)) return; if(PUB) nFit(); },150); }); } addEventListener('scroll',gcovFit,true);
 // 38: 1분마다 기간을 다시 보고 바뀌었으면 다시 그림 (마감 시각이 지나면 바로가기·팝업이 사라짐)
 let ONK=''; setInterval(()=>{ if(!PUB||SHEET) return; const k=(clsOn()?1:0)+''+(fitOn()?1:0)+clsSoon()+fitSoon()+openRows().map(c=>c.done?1:0).join(''); if(ONK&&k!==ONK){ if(GPOP&&!clsOn()&&!fitOn()) GPOP=0; draw(); if(clsOn()||fitOn()) gpopMaybe(); } ONK=k; },20000);
 // v4: 체력측정 = 관리자설정에서 자동 (손으로 적은 '체력측정 예약 접수'·'체력측정 기간' 일정은 안 보임)
@@ -1893,7 +1929,7 @@ let ONK=''; setInterval(()=>{ if(!PUB||SHEET) return; const k=(clsOn()?1:0)+''+(
 const FDUP=e=>/체력\s*(측정|검사)\s*(예약|기간)/.test(e.t||'');
 function fitAuto(){ const F=fcfg(); if(!PUB||PUB.fitOn===false||!F.start||!F.end) return [];
   const wd=k=>DAYN[P(k.slice(0,10)).getDay()], dt=k=>mdI(k)+'('+wd(k)+') '+hmI(k.slice(11,16)), off=(F.closed||[]).filter(d=>d>=F.start&&d<=F.end).sort();
-  const A=[{d:F.start,e:F.end>F.start?F.end:'',k:'행사',t:'체력측정',auto:1,off:off,c:F.open?'└ 예약 접수 '+dt(F.open)+'부터 '+(F.close&&F.close.slice(0,10)!==F.end?dt(F.close)+'까지':'검사 마지막 날('+mdI(F.end)+')까지'):''}];
+  const A=[{d:F.start,e:F.end>F.start?F.end:'',k:'행사',t:'체력측정',auto:1,off:off,c:F.open?'예약 접수 '+dt(F.open)+'부터 '+(F.close&&F.close.slice(0,10)!==F.end?dt(F.close)+'까지':'검사 마지막 날('+mdI(F.end)+')까지'):''}];
   if(F.open) A.push({d:F.open.slice(0,10),k:'행사',t:'체력측정 예약 시작',mk:'예약 시작',auto:1});
   return A; }
 const mksOn=s=>PUB.items.filter(e=>e.mk&&e.d===s);
@@ -2624,6 +2660,49 @@ html .gcin .gb small.gtm{margin-left:0}
 /* 요일·날짜 가운데 */
 .v7cal .wk i{justify-content:center!important;padding-left:0!important}
 .v7cal .wk b>span{align-self:center!important;margin:0 auto!important}
+</style>
+<style id="v13cal">
+.nh.v7sw .nmv{gap:.7rem!important}
+.nh.v7sw .nmv .v7month{margin:0!important;padding:0;line-height:1.2}
+.nh.v7sw .nvp{width:1.9rem!important;height:2.2rem;padding:0!important;justify-content:center;align-items:center}
+.nh.v7sw .nvp svg{display:block}
+html .nh.v7sw .seg{border:1.5px solid #9DB0C3;border-radius:8px;padding:2px;gap:2px}
+html .nh.v7sw .seg button{border-radius:5px}
+html .v7cal .wk b>span{align-self:center!important;margin:0 auto!important}
+/* 작은 폰: 월 이동은 왼쪽, 주간·월간은 오른쪽 (겹침 방지) */
+@media (max-width:340px){html .nh.v7sw .nmv{grid-column:1/3!important;justify-self:start;gap:.15rem!important}}
+/* 오늘 = 숫자에 맞춘 둥근 사각 (위아래 합은 그대로라 일정 띠 위치 유지) */
+html .v7cal .wk b.td>span{width:max-content!important;height:1.5rem!important;min-width:0;padding:0 .35rem!important;margin:.19rem auto .41rem!important;border-radius:.35rem!important;line-height:1!important}
+html .v7cal .wk b.m.td>span{margin-bottom:.33rem!important}
+/* 수강신청 완료 → 회원 등록: 글씨 키움 */
+@media (max-width:360px){html .v7c2{padding:.7rem .8rem}html .v7c2>b{font-size:1.15rem;word-break:keep-all;text-align:center}html .v7c2 .v7ulk.in{font-size:1.4rem}}
+</style>
+<style id="p15">
+/* 28 */
+.v7hl{flex-wrap:nowrap;align-items:baseline;justify-content:space-between;gap:.5rem}
+.v7hl .v7hn{min-width:0;word-break:keep-all}
+.v7me{flex:none;margin-left:auto;border:0;background:none;padding:0;font:inherit;font-size:.85rem;font-weight:700;line-height:1.3;color:var(--sub);text-decoration:underline;text-underline-offset:.25em;cursor:pointer;white-space:nowrap;position:relative}
+.v7me::after{content:"";position:absolute;inset:-.7rem -.4rem}
+@media (max-width:360px){.v7hn{font-size:1.35rem}.v7me{font-size:.76rem}}
+/* 27 */
+.v7sm a.v7staff{gap:.4rem;text-decoration:none;font-size:.95rem;color:var(--navy)}
+.v7sm a.v7staff svg{width:1.15rem;height:1.15rem;flex:none}
+.v7stl{display:inline-flex;align-items:center;gap:.4rem;padding-bottom:.2rem;border-bottom:1.5px solid currentColor;line-height:1.3}
+.v7sm a.v7staff,.v7sm a.v7staff span{text-decoration:none}
+.tlg.wt,.tlg.done.wt{background:#FFF1DC;color:#7A4A00;font-size:.85rem;height:1.7rem}
+/* 29: 번호 원 = 카드 제목 줄 가운데 · 상태표 글씨 = 배경 가운데 */
+.tls .tln{margin-top:.6rem}
+.tlh{min-height:1.7rem}
+.tlh b{line-height:1.7rem}
+.tlg{display:inline-flex;align-items:center;justify-content:center;height:1.5rem;min-width:3.2rem;box-sizing:border-box;padding:0 .6rem;line-height:1}
+/* 3: 인터넷(태블릿·PC) 넓은 화면 = 폭·글씨·카드를 화면에 맞춰 키움 */
+@media (min-width:700px) and (min-height:560px){
+  html,html[data-mode]{font-size:clamp(17px,calc(.55vw + 13.5px),20px)}
+  html .app{max-width:min(900px,calc(100vw - 2rem))}
+}
+@media (min-width:700px) and (min-height:560px) and (max-height:900px){
+  html .v7cal .wk b,html .v7cal .wk b.m{min-height:4.2rem}
+}
 </style>
 <script id="inkfix">
 /* 글꼴이 기기마다 달라서, 실제 글자 모양을 재서 아이콘(띠) 가운데에 맞춤 */
