@@ -1374,14 +1374,43 @@ function going(on){ const R=document.documentElement; if(on){ if(!document.getEl
 addEventListener('pageshow',()=>{ GOING=0; going(false); });   // 뒤로가기로 돌아오면 표시 지움
 function goUrl(u){ if(!u) return; if(/^https?:|^[a-z]+\.html|^\?/i.test(u)){ if(GOING) return; GOING=1; going(true); setTimeout(()=>{ GOING=0; going(false); },15000); }   // 누르는 즉시 '이동 중' · 두 번 눌러도 한 번만
   const a=document.createElement('a'); a.href=u; a.target=IN_GAS?'_top':'_self'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+/* 아이폰: 국민체력100은 크롬에 저장된 아이디·비밀번호를 써야 해서 크롬으로만 엶 (사파리로 대신 열지 않음) */
+function iosChrome(url){
+  const cu=url.replace(/^http/i,'googlechrome');   // https → googlechromes://
+  const old=document.getElementById('crh'); if(old) old.remove();
+  clearTimeout(window.__crT); if(window.__crOff) window.__crOff();
+  const off=()=>{ document.removeEventListener('visibilitychange',hid); removeEventListener('pagehide',done); window.__crOff=null; };
+  const done=()=>{ clearTimeout(window.__crT); off(); const d=document.getElementById('crh'); if(d) d.remove(); };   // 크롬으로 넘어가면 안내창 정리
+  const hid=()=>{ if(document.hidden) done(); };
+  document.addEventListener('visibilitychange',hid); addEventListener('pagehide',done); window.__crOff=off;
+  if(window.top===window) location.href=cu; else { const a=document.createElement('a'); a.href=cu; a.target='_top'; document.body.appendChild(a); a.click(); a.remove(); }
+  window.__crT=setTimeout(()=>{ if(!document.hidden) crHelp(url,cu); },1500); }
+function crHelp(url,cu){
+  if(document.getElementById('crh')) return;
+  const B='display:block;width:100%;box-sizing:border-box;margin:0;border-radius:14px;padding:15px 10px;font:inherit;font-size:19px;font-weight:800;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer;-webkit-appearance:none;appearance:none';
+  const d=document.createElement('div'); d.id='crh'; d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-label','크롬으로 열기');
+  d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:9600;background:rgba(20,30,40,.55);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box';
+  d.innerHTML='<div style="width:100%;max-width:340px;max-height:100%;overflow:auto;background:#fff;border-radius:18px;padding:20px 16px 14px;display:flex;flex-direction:column;gap:10px;text-align:center;word-break:keep-all">'
+    +'<b style="font-size:21px;line-height:1.35;color:#222">크롬이 열리지 않았나요?</b><span style="font-size:15px;line-height:1.5;color:#555">저장한 아이디와 비밀번호를 쓰려면<br>크롬으로 열어야 해요.<br>\'열기\'를 묻는 창이 나오면 눌러 주세요.</span>'
+    +'<a id="crGo" target="_top" style="'+B+';background:#00457f;color:#fff">크롬으로 열기</a>'
+    +'<button type="button" id="crCopy" style="'+B+';font-size:16px;background:#fff;color:#00457f;border:2px solid #00457f">주소 복사 (크롬에 붙여넣기)</button>'
+    +'<a href="https://apps.apple.com/app/id535886823" target="_blank" rel="noopener" style="'+B+';font-size:16px;background:#eef2f6;color:#2f3a45">크롬이 없으면 설치하기</a>'
+    +'<button type="button" id="crX" style="'+B+';font-size:16px;background:none;border:0;color:#5b7189;padding:10px">닫기</button></div>';
+  d.querySelector('#crGo').href=cu;
+  d.querySelector('#crX').onclick=()=>{ if(window.__crOff) window.__crOff(); d.remove(); };
+  d.querySelector('#crCopy').onclick=function(){ const b=this, ok=()=>{ b.textContent='복사했어요. 크롬에 붙여넣어 주세요'; };
+    const old=()=>{ const t=document.createElement('textarea'); t.value=url; t.setAttribute('readonly',''); t.style.cssText='position:fixed;left:-999px;top:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0,url.length); let r=false; try{ r=document.execCommand('copy'); }catch(e){} t.remove(); if(r) ok(); else b.textContent='복사하지 못했어요. 담당자에게 문의해 주세요'; };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok,old); else old(); };
+  document.body.appendChild(d); }
 function openInChrome(url){
   if(window.__HARNESS){ try{ parent.postMessage({extOpen:url},'*'); }catch(e){} return; }   // 미리보기: 이동 경로를 그림으로
   // v4: 구글 웹앱은 틀(iframe) 안에서 열려서, 크롬이 intent://·googlechromes:// 같은 특수 주소 이동을 소리 없이 막음
   //   → 일반 브라우저(크롬·사파리·삼성인터넷)는 그냥 새 탭(https)으로 엶 · 카톡 등 앱 안 브라우저만 외부 브라우저 열기를 시도하고 막히면 일반 링크
   const ua=navigator.userAgent||'', and=/Android/i.test(ua), inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(ua);
-  const tab=()=>{ const w=window.open(url,'_blank','noopener'); if(!w){ const a=document.createElement('a'); a.href=url; a.target='_top'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); } };
+  const tab=()=>{ const w=window.open(url,'_blank'); if(w){ try{ w.opener=null; }catch(e){} } else { const a=document.createElement('a'); a.href=url; a.target='_top'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); } };
+  const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios&&(navigator.standalone===true||!/CriOS/i.test(ua))){ iosChrome(url); return; }   // 아이폰: 사파리·홈 화면 아이콘·카톡 등 → 크롬 (이미 크롬이면 아래에서 새 탭)
   if(and&&window.top===window&&!(/Chrome\//.test(ua)&&!/SamsungBrowser|EdgA|OPR\/|Whale|DuckDuckGo|Firefox|; wv\)|KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(ua))){ location.href='intent://'+url.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end'; return; }   // 안드로이드에서 진짜 크롬이 아닌 모든 브라우저(삼성 인터넷·네이버·카톡 등) → 무조건 크롬 (크롬이 없으면 원래 주소로)
-  if(/iPhone|iPad|iPod/i.test(ua)&&window.top===window&&!/CriOS|FxiOS|EdgiOS|OPiOS|KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(ua)){ var t0=Date.now(); location.href='googlechromes://'+url.replace(/^https?:\/\//,''); setTimeout(function(){ if(!document.hidden&&Date.now()-t0<2500) tab(); },1200); return; }   // 아이폰 사파리 → 크롬 앱(없으면 1.2초 뒤 그냥 열기)
   if(inApp&&and){ const bare=url.replace(/^https?:\/\//,''); const w=window.open('intent://'+bare+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end','_blank'); if(!w) tab(); return; }
   if(inApp&&/KAKAOTALK/i.test(ua)){ const w=window.open('kakaotalk://web/openExternal?url='+encodeURIComponent(url),'_blank'); if(!w) tab(); return; }
   tab(); }
@@ -1623,7 +1652,7 @@ function calHtml(){
 const fmtPhS=d=>{ const e={value:d}; fmtPh(e); return e.value; };
 const KN={cls:'수강신청',fit:'체력측정 예약'};
 const WARN='기간 안에 측정하지 않으면 대기자에게 넘어갈 수 있어요.';
-const CALL=(lab)=>{ const h=telHref(tel()); return '<div style="text-align:center;margin-top:.6rem">'+(h?'<a class="lnk" href="'+h+'" style="font-size:var(--t4);font-weight:700;text-decoration:underline;text-underline-offset:.2em">'+(lab||'담당자 연결하기')+'</a>':'<span style="font-size:var(--t4);font-weight:700;color:var(--sub)">센터로 문의해 주세요</span>')+'</div>'; };
+const CALL=(lab)=>{ const h=telHref(tel()); return '<div style="text-align:center;margin-top:.6rem">'+(h?'<a class="lnk" href="'+h+'" style="font-size:var(--t4);font-weight:700;text-decoration:none">'+(lab||'담당자 연결하기')+'</a>':'<span style="font-size:var(--t4);font-weight:700;color:var(--sub)">센터로 문의해 주세요</span>')+'</div>'; };
 /* 수강신청 앱으로: ?lk=1 = 본인 확인(비밀번호 처음 정하기 포함) → 현황 */
 const goSignupLk=()=>{ const u=signupUrl(); if(u) goUrl(u+(u.indexOf('?')<0?'?':'&')+'lk=1'); };
 
@@ -1725,7 +1754,7 @@ function newView(){
 /* 이 폰에 회원코드는 있는데 아직 못 불러온 상태 (불러오는 중 · 연결 실패 · 코드를 못 찾음) */
 function savedView(){
   if(LKST==='load'||!LKST) return '<div class="v7mid"><span class="e2">불러오는 중…</span></div>';
-  if(LKST==='net') return '<div class="v7pad"><div class="v7hd"><b>불러오지 못했어요</b><span>'+nl2br(RERRM)+'</span></div><button type="button" class="pri" onclick="loadMember()">다시 불러오기</button><div class="v7sm"><button type="button" onclick="reReg()">회원 변경하기</button></div></div>';
+  if(LKST==='net') return '<div class="v7pad"><div class="v7hd"><b>불러오지 못했어요</b><span>'+nl2br(RERRM)+'</span></div><button type="button" class="pri" onclick="loadMember()">다시 불러오기</button><div class="v7sm"><button type="button" class="v7me v7mec" onclick="reReg()">회원 변경하기</button></div></div>';
   return '<div class="v7pad"><div class="v7hd"><b>회원 정보를 찾지 못했어요</b><span>이 폰에 저장된 정보가 맞지 않아요.<br>'+(regOk()?'회원등록을 다시 해 주세요.':'센터로 문의해 주세요.')+'</span></div>'+(regOk()?'<button type="button" class="pri" onclick="reReg()">회원 변경하기</button>':'')+'</div>';
 }
 /* 회원 변경하기: 이 폰의 회원 등록을 풀고 처음(등록 전) 화면으로 → 거기서 [회원 등록]을 다시 누름 */
@@ -1914,7 +1943,7 @@ function cxlView(){
   const c=LK.cls;
   return '<div class="v7pad"><div class="v7hd"><b><em class="v7cd">'+esc(LK.mname||LK.mcode||'')+'</em>님</b><span>신청이 취소되었어요.</span></div><div class="rcard off"><small>수강신청</small><b>'+esc(c.label||'')+'</b><small style="margin-top:.3rem">'+nl2br(c.why||'자세한 내용은 센터로 문의해 주세요.')+'</small></div>'
    +(clsOn()?'<button type="button" class="pri" onclick="goUrl(signupUrl())">다시 신청하기</button>':'')
-   +(regOk()?'<div class="v7sm"><button type="button" onclick="reReg()">회원 변경하기</button></div>':'')+'</div>';
+   +(regOk()?'<div class="v7sm"><button type="button" class="v7me v7mec" onclick="reReg()">회원 변경하기</button></div>':'')+'</div>';
 }
 function draw(){
   if(!PUB) return;
@@ -2429,13 +2458,22 @@ window.__pvApply=function(v,scr){ window.__pvV=v; window.__pvS=scr; PUB.endTitle
     var s1=chrome
       ? ''
       : '<button type="button" id="cgGo" style="display:flex;align-items:center;gap:12px;width:100%;margin:0;border:2px solid #4A4A4A;background:#fff;border-radius:14px;padding:10px 12px;font:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none">'+LOGO+'<span style="min-width:0;flex:1;word-break:keep-all"><span style="display:block;font-size:18px;font-weight:700;line-height:1.3;color:#222">1. 로고를 눌러 이동하기</span><span style="display:block;font-size:13px;color:#666;margin-top:1px">크롬 화면으로 이동합니다.</span></span><span style="flex:none;color:#4A4A4A;display:flex">'+IC.go+'</span></button>';
+    var body='';
+    if(ios){
+      var openBtn=chrome?'':'<button type="button" id="cgGo" style="display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;border:2px solid #4A4A4A;background:#fff;border-radius:14px;padding:10px 12px;font:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none">'+LOGO+'<span style="min-width:0;flex:1;word-break:keep-all"><span style="display:block;font-size:18px;font-weight:700;line-height:1.3;color:#222">1. 크롬으로 이동하기</span><span style="display:block;font-size:13px;color:#666;margin-top:1px">먼저 여기를 눌러 주세요.</span></span><span style="flex:none;color:#4A4A4A;display:flex">'+IC.go+'</span></button>';
+      var n0=chrome?0:1;
+      body='<div style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px">'+openBtn+'<div style="display:flex;flex-direction:column;gap:11px">'
+      +row(n0+1,'공유 버튼 누르기',chrome?'주소창 오른쪽에 있어요.':'크롬 주소창 오른쪽에 있어요.',IC.share.replace('width="18" height="18"','width="28" height="28"'))
+      +row(n0+2,'\'홈 화면에 추가\'','목록을 아래로 내리면 보여요.',IC.inst)
+      +row(n0+3,'\'추가\' 누르기','홈 화면에 아이콘이 생겨요.',IC.ok)+'</div>'
+      +'<div style="margin-top:12px;background:#E3EEFA;border:1px solid #B9D3F0;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;color:#0C447C;text-align:center;word-break:keep-all">아이콘으로 처음 열면<br>회원 등록을 한 번 해 주세요.</div></div>';
+    }
     return '<div id="cgW" style="flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px 14px;box-sizing:border-box"><div style="width:100%;max-width:340px;max-height:100%;display:flex;flex-direction:column;background:linear-gradient(#4A4A4A 40px,#EFEFEF 40px);border:6px solid #4A4A4A;box-sizing:border-box;border-radius:20px;overflow:hidden;color:#222">'
     +'<div style="flex:none;background:#4A4A4A;padding:14px;text-align:center"><div style="font-size:21px;font-weight:700;line-height:1.3;color:#fff">앱 설치 방법</div><div style="font-size:14px;color:#d6d6d6;margin-top:2px">처음 한 번만 설치하면 바로 열 수 있어요.</div></div>'
-    +(droid?DB:'<div style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px"><div style="display:flex;flex-direction:column;gap:11px">'+s1
+    +(ios?body:droid?DB:'<div style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px"><div style="display:flex;flex-direction:column;gap:11px">'+s1
     +row(2-(chrome?1:0),bub?'오른쪽 위 점 세 개 누르기':'오른쪽 위 메뉴 누르기',bub?'위 화면 맨 오른쪽 위에 있어요.':'화면 오른쪽 위 점 세 개를 눌러주세요.',IC.dots)
     +row(3-(chrome?1:0),'\'설치 및 바로가기 만들기\'','누른 뒤 나오는 \'설치\'를 눌러주세요.',IC.inst)
     +row(4-(chrome?1:0),'설치 완료!','다음부터 첫 화면에서 바로 열 수 있어요.',IC.ok)+'</div>'
-    +'<div style="margin-top:12px;background:#E3EEFA;border:1px solid #B9D3F0;border-radius:12px;padding:10px 12px"><div style="display:flex;align-items:center;gap:8px"><span style="flex:none;font-size:13px;font-weight:700;color:#fff;background:#0A7AFF;border-radius:6px;padding:2px 9px">아이폰</span><span style="font-size:13px;color:#0C447C">아이폰은 이렇게 하세요</span></div><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;color:#0C447C"><span style="display:flex;color:#0A7AFF">'+IC.share.replace('width="18" height="18"','width="34" height="34"')+'</span><span style="font-size:17px;font-weight:700;line-height:1.35;word-break:keep-all">공유 &gt; \'홈 화면에 추가\'</span></div></div>'
     +'</div>')
     +'<div style="flex:none;background:#FFD84D;padding:11px 10px;text-align:center;font-size:min(15px,4.2vw);line-height:1.4;color:#3a2e00;word-break:keep-all"><b style="font-weight:700">어려우신가요?</b> \'닫기\'를 누르시고<br>담당자에게 문의해주세요</div>'
     +'<div style="flex:none;padding:8px 14px 10px;background:#EFEFEF"><button type="button" id="cgX" style="display:block;width:100%;height:40px;margin:0;border:0;border-radius:10px;background:#4A4A4A;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;-webkit-appearance:none;appearance:none">닫기</button></div>'
@@ -2674,20 +2712,21 @@ html .v7cal .wk b>span{align-self:center!important;margin:0 auto!important}
 /* 오늘 = 숫자에 맞춘 둥근 사각 (위아래 합은 그대로라 일정 띠 위치 유지) */
 html .v7cal .wk b.td>span{width:max-content!important;height:1.5rem!important;min-width:0;padding:0 .35rem!important;margin:.19rem auto .41rem!important;border-radius:.35rem!important;line-height:1!important}
 html .v7cal .wk b.m.td>span{margin-bottom:.33rem!important}
+html .v7sm button.v7me.v7mec{margin:0;min-height:0!important;font-size:.88rem;line-height:1;text-decoration:none;border:1.5px solid #9DB0C3;background:#fff;padding:.35rem .6rem}
 /* 수강신청 완료 → 회원 등록: 글씨 키움 */
 @media (max-width:360px){html .v7c2{padding:.7rem .8rem}html .v7c2>b{font-size:1.15rem;word-break:keep-all;text-align:center}html .v7c2 .v7ulk.in{font-size:1.4rem}}
 </style>
 <style id="p15">
 /* 28 */
-.v7hl{flex-wrap:nowrap;align-items:baseline;justify-content:space-between;gap:.5rem}
+.v7hl{flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:.5rem}
 .v7hl .v7hn{min-width:0;word-break:keep-all}
-.v7me{flex:none;margin-left:auto;border:0;background:none;padding:0;font:inherit;font-size:.85rem;font-weight:700;line-height:1.3;color:var(--sub);text-decoration:underline;text-underline-offset:.25em;cursor:pointer;white-space:nowrap;position:relative}
+.v7me{flex:none;margin-left:auto;border:1.5px solid #9DB0C3;border-radius:.55rem;background:#fff;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;padding:.3rem .5rem;font:inherit;font-size:.85rem;font-weight:700;line-height:1;color:var(--sub);text-decoration:none;cursor:pointer;white-space:nowrap;position:relative}
 .v7me::after{content:"";position:absolute;inset:-.7rem -.4rem}
 @media (max-width:360px){.v7hn{font-size:1.35rem}.v7me{font-size:.76rem}}
 /* 27 */
 .v7sm a.v7staff{gap:.4rem;text-decoration:none;font-size:.95rem;color:var(--navy)}
 .v7sm a.v7staff svg{width:1.15rem;height:1.15rem;flex:none}
-.v7stl{display:inline-flex;align-items:center;gap:.4rem;padding-bottom:.2rem;border-bottom:1.5px solid currentColor;line-height:1.3}
+.v7stl{display:inline-flex;align-items:center;gap:.4rem;line-height:1.3}
 .v7sm a.v7staff,.v7sm a.v7staff span{text-decoration:none}
 .tlg.wt,.tlg.done.wt{background:#FFF1DC;color:#7A4A00;font-size:.85rem;height:1.7rem}
 /* 29: 번호 원 = 카드 제목 줄 가운데 · 상태표 글씨 = 배경 가운데 */
