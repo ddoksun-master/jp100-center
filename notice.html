@@ -1267,6 +1267,14 @@ html .v7t{gap:.35rem!important;align-items:center!important;justify-content:cent
 html .v7t svg{width:clamp(30px,9vw,40px)!important;height:clamp(30px,9vw,40px)!important;display:block}
 html .v7t span{font-size:clamp(13px,3.9vw,17px)!important;line-height:1!important;top:0!important;margin:0!important;padding:0!important;display:block}
 </style>
+<style>
+/* 공휴일 */
+.wk b.hol>span{color:#d93025!important}
+.wk b.sel.hol>span{color:#fff!important;background:#d93025!important}
+.wk em.evH{background:transparent!important;color:#d93025!important;font-weight:900!important;letter-spacing:-.06em}
+.ncard.evH{border-left-color:#d93025!important}.ncard.evH .nrow{background:#fdeaea!important;color:#a32020!important}
+.nks .k-공휴일{background:#fdeaea!important;color:#a32020!important}
+</style>
 </head>
 <style id="v7css">
 /* ===== v7 신청·조회 개편: 하단 알약 탭 · 세로 타임라인 · 회원 등록 ===== */
@@ -1521,7 +1529,9 @@ const MOCK={
    lookupAll(이름,전화(숫자),비밀번호) → {ok,found,cls:{label,status:'wait|ok|hold|cxl',req:'|pend-chg|pend-cnl|cnl-done',title,msg(상태표 문구),why(취소 사유),last:{result:'승인'|'반려',type,at}},fit:{status:'booked|hold|done|ended|cancelled|none',date,time,last}}
    memberAct(이름,전화,비밀번호,'cls'|'fit','chg'|'cnl',direct) → {ok,msg}   direct=false 면 관리자 승인 요청으로 저장 */
 let LKC='',LKNOPW=false,PUB=null,today='',NV='w',SELD='',MORE=false,SHEET=0,LKR=0,LK=null,ACT=null,PWS=false,BUSY=0,LKERR='',LI={nm:'',ph:'',pw:''};
-const EVC={'휴강':'ev4','휴관':'ev1','행사':'ev2','공지':'ev3'};
+// 공휴일: 달력에는 짧은 이름, 날짜는 빨간색
+const holShort=t=>{ t=String(t||''); if(/대체/.test(t)) return '대체휴일'; if(/임시/.test(t)) return '임시휴일'; if(/부처님|석가/.test(t)) return '석가탄신'; if(/선거/.test(t)) return '선거일'; return t.split('·')[0].slice(0,5); };
+const EVC={'공휴일':'evH','휴강':'ev4','휴관':'ev1','행사':'ev2','공지':'ev3'};
 // v3: 일정 제목이 수강신청(수강신청)·체력측정이면 따로 색 (관리자 앱 일정과 같은 규칙)
 const evKind=e=>/체력\s*(측정|검사)/.test(e.t||'')?'체력측정':/사전\s*접수|수강\s*신청/.test(e.t||'')?'수강신청':e.k;
 const evCls=e=>(({'수강신청':'evS','체력측정':'evF'})[evKind(e)]||EVC[e.k]||'ev3')+(evKind(e)==='체력측정'&&/예약/.test(e.t||'')?' rsv':'');
@@ -1542,17 +1552,17 @@ function buildLanes(days){ LMAP={}; const rows={};
   days.forEach(d=>{ const k=iso(addD(P(d),-P(d).getDay())); (rows[k]=rows[k]||[]).push(d); });
   Object.values(rows).forEach(ds=>{ ds.sort(); const evs=[];
     ds.forEach(d=>itemsOn(d).forEach(e=>{ if(evs.indexOf(e)<0) evs.push(e); }));
-    evs.sort((a,b)=>(a.d<b.d?-1:a.d>b.d?1:0)||((b.e||b.d)>(a.e||a.d)?1:(b.e||b.d)<(a.e||a.d)?-1:0));
+    evs.sort((a,b)=>((b.k==='공휴일')-(a.k==='공휴일'))||(a.d<b.d?-1:a.d>b.d?1:0)||((b.e||b.d)>(a.e||a.d)?1:(b.e||b.d)<(a.e||a.d)?-1:0));
     const end=[], L=new Map();
     evs.forEach(e=>{ const on=ds.filter(d=>itemsOn(d).indexOf(e)>=0); let k=0; while(end[k]&&end[k]>=on[0]) k++; end[k]=on[on.length-1]; L.set(e,k); });
     ds.forEach(d=>{ const arr=[]; itemsOn(d).forEach(e=>{ arr[L.get(e)]=e; }); LMAP[d]=arr; }); }); }
 const lnk=(s,k,e)=>{ const dw=P(s).getDay(), pv=iso(addD(P(s),-1)), nx=iso(addD(P(s),1));
-  return {cl:dw!==0&&itemsOn(pv).indexOf(e)>=0&&(LMAP[pv]?LMAP[pv][k]===e:false), cr:dw!==6&&itemsOn(nx).indexOf(e)>=0&&(LMAP[nx]?LMAP[nx][k]===e:false), pv, nx}; };
+  return {cl:e.k!=='공휴일'&&dw!==0&&itemsOn(pv).indexOf(e)>=0&&(LMAP[pv]?LMAP[pv][k]===e:false), cr:e.k!=='공휴일'&&dw!==6&&itemsOn(nx).indexOf(e)>=0&&(LMAP[nx]?LMAP[nx][k]===e:false), pv, nx}; };
 const evCell=s=>{ const a=LMAP[s]||[], MX=2; let h='';
   for(let k=0;k<Math.min(a.length,MX);k++){ const e=a[k]; if(!e){ h+='<em class="ph" aria-hidden="true">&nbsp;</em>'; continue; }
     const t=lnk(s,k,e); let b=0,f=0,c=s,x; while((x=lnk(c,k,e)).cl){ b++; c=x.pv; } c=s; while((x=lnk(c,k,e)).cr){ f++; c=x.nx; }
     const L=b+f+1, mid=Math.floor(L/2), show=b===mid;   // 연결된 일정: 글자는 가운데 칸에
-    h+='<em class="'+evCls(e)+(t.cl?' cl':'')+(t.cr?' cr':'')+(L>1&&L%2===0&&show?' ce':'')+'"'+(show?'':' aria-hidden="true"')+'>'+(show?'<span>'+esc(evKind(e))+'</span>':'&nbsp;')+'</em>'; }
+    h+='<em class="'+evCls(e)+(t.cl?' cl':'')+(t.cr?' cr':'')+(L>1&&L%2===0&&show?' ce':'')+'"'+(show?'':' aria-hidden="true"')+'>'+(show?'<span>'+esc(e.k==='공휴일'?holShort(e.t):evKind(e))+'</span>':'&nbsp;')+'</em>'; }
   const more=a.filter(Boolean).length-a.slice(0,MX).filter(Boolean).length;
   return h+(more>0?'<em class="mo">+'+more+'</em>':'')+mksOn(s).map(m=>'<em class="evF mk">'+m.mk+'</em>').join(''); };
 let OFW=0, OFM=0;   // v4: ‹ › 이전·다음 (주간 = 2주씩, 월간 = 한 달씩)
@@ -1560,7 +1570,7 @@ const wkStart=()=>{ const d=P(today); return addD(d,-d.getDay()+14*OFW); };
 const mAnc=()=>{ const d=P(today); return new Date(d.getFullYear(),d.getMonth()+OFM,1); };
 function mvP(n){ if(NV==='w') OFW+=n; else OFM+=n; const per=perDays(); SELD=per.indexOf(today)>=0?today:per[0]; MORE=false; draw(); }
 function goToday(){ OFW=0; OFM=0; SELD=today; MORE=false; draw(); }
-function pkCell(s,m){ return '<b class="'+(m?'m ':'')+'pk'+(s===today?' td':'')+(s===SELD?' sel':'')+'" onclick="selD(\''+s+'\')"><span>'+dayI(s)+'</span>'+evCell(s)+'</b>'; }
+function pkCell(s,m){ return '<b class="'+(m?'m ':'')+(itemsOn(s).some(e=>e.k==='공휴일')?'hol ':'')+'pk'+(s===today?' td':'')+(s===SELD?' sel':'')+'" onclick="selD(\''+s+'\')"><span>'+dayI(s)+'</span>'+evCell(s)+'</b>'; }
 const hdr=()=>DAYN.map((x,i)=>'<i class="'+(i==0?'s':i==6?'t':'')+'"><u>'+x+'</u></i>').join('');
 function calWeek(){ const a=wkStart(); buildLanes(Array.from({length:14},(_,i)=>iso(addD(a,i)))); let c=''; for(let i=0;i<14;i++) c+=pkCell(iso(addD(a,i)),false); return '<div class="wk">'+hdr()+c+'</div>'; }   // v3: 2주
 function calMonth(){ const d=mAnc(), y=d.getFullYear(), mo=d.getMonth(), lead=new Date(y,mo,1).getDay(), n=new Date(y,mo+1,0).getDate(); let c=''; buildLanes(Array.from({length:n},(_,i)=>y+'-'+pad(mo+1)+'-'+pad(i+1)));
@@ -1957,7 +1967,8 @@ let ONK=''; setInterval(()=>{ if(!PUB||SHEET) return; const k=(clsOn()?1:0)+''+(
 //   검사 기간 = 달력 띠(제외일 빼고) · 예약 접수 = 시작일·마감일에만 표시 · 목록은 한 묶음
 const FDUP=e=>/체력\s*(측정|검사)\s*(예약|기간)/.test(e.t||'');
 function fitAuto(){ const F=fcfg(); if(!PUB||PUB.fitOn===false||!F.start||!F.end) return [];
-  const wd=k=>DAYN[P(k.slice(0,10)).getDay()], dt=k=>mdI(k)+'('+wd(k)+') '+hmI(k.slice(11,16)), off=(F.closed||[]).filter(d=>d>=F.start&&d<=F.end).sort();
+  const wd=k=>DAYN[P(k.slice(0,10)).getDay()], dt=k=>mdI(k)+'('+wd(k)+') '+hmI(k.slice(11,16)), hol=[]; (PUB.items||[]).forEach(e=>{ if(e.k==='공휴일'&&e.d){ for(let x=P(e.d);iso(x)<=(e.e||e.d);x=addD(x,1)) hol.push(iso(x)); } });
+  const off=(F.closed||[]).concat(hol).filter(d=>d>=F.start&&d<=F.end).sort();
   const A=[{d:F.start,e:F.end>F.start?F.end:'',k:'행사',t:'체력측정',auto:1,off:off,c:F.open?'예약 접수 '+dt(F.open)+'부터 '+(F.close&&F.close.slice(0,10)!==F.end?dt(F.close)+'까지':'검사 마지막 날('+mdI(F.end)+')까지'):''}];
   if(F.open) A.push({d:F.open.slice(0,10),k:'행사',t:'체력측정 예약 시작',mk:'예약 시작',auto:1});
   return A; }
