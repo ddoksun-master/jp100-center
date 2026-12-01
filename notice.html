@@ -1142,7 +1142,7 @@ body{margin:0;background:#EDF1F4!important}
 .dayh{display:flex;align-items:center;gap:.5rem;margin:.9rem 0 .1rem;font-size:var(--t2);font-weight:800}
 .dayh .bd{padding:.05rem .55rem;border-radius:.6rem;background:#00457f;color:#fff;font-size:var(--t5);font-weight:800}
 .dayh small{font-size:var(--t4);font-weight:600;color:var(--sub)}
-.nonote{margin:.5rem 0 0;font-size:var(--t4);font-weight:600;color:var(--sub);line-height:1.5}
+.nonote{margin:.6rem 0 0;font-size:var(--t4);font-weight:600;color:var(--sub);line-height:1.5}
 .more{display:block;width:100%;min-height:44px;margin-top:.6rem;border:1px solid #CFDBE8;border-radius:10px;background:#fff;font:inherit;font-size:var(--t4);font-weight:800;color:#00457f;cursor:pointer}
 .rcard.off{border-color:#cfd5da;background:#f4f5f6}.rcard.off b{color:#8a949c;text-decoration:line-through}
 .rbt{display:flex;gap:.5rem;margin-top:.7rem}
@@ -1289,7 +1289,7 @@ html .v7t span{font-size:clamp(13px,3.9vw,17px)!important;line-height:1!importan
 .v7cal .ntd{text-align:center;margin:0}
 .wk b em.ce{overflow:visible!important}.wk b em.ce span{display:block;transform:translateX(-50%)}
 .v7cal .wk{border:0;border-radius:0;background:transparent;gap:0;overflow:visible}.v7cal .wk i{background:transparent;color:var(--sub)}.v7cal .wk i.s,.v7cal .wk i.t{color:#d32f2f}.v7cal .wk b{background:transparent}.v7cal .wk b.sel{border-radius:.6rem}
-.v7pad{padding:1.5rem 1.1rem 1rem;display:flex;flex-direction:column;gap:1.2rem;background:var(--face);min-height:calc(100dvh - 56px - 7.5rem);box-sizing:border-box}
+.v7pad{padding:1.5rem 1rem 1rem;display:flex;flex-direction:column;gap:1.2rem;background:var(--face);min-height:calc(100dvh - 56px - 7.5rem);box-sizing:border-box}
 .v7plan{display:flex;flex-direction:column;border-top:1px solid #dfe5ec;text-align:left}.v7plan>div{display:flex;flex-wrap:wrap;gap:.15rem .7rem;align-items:baseline;padding:.75rem .2rem;border-bottom:1px solid #dfe5ec}.v7plan b{font-size:1.15rem;font-weight:800}.v7plan span{font-size:1.05rem;font-weight:700;color:var(--navy)}.v7nx>small{display:block;font-size:.9rem;font-weight:700;color:var(--sub);margin:.1rem 0 .25rem}
 .v7hd{display:flex;flex-direction:column;gap:.35rem}.v7hd>b{font-size:1.65rem;font-weight:800;line-height:1.3;word-break:keep-all}
 .v7hd>span{font-size:.95rem;font-weight:500;color:var(--sub);line-height:1.5}
@@ -1649,7 +1649,7 @@ function calHtml(){
   if(mine.length){ const oth=all.filter(x=>x[0]!==SELD);
     list=mine.slice().sort((a,b)=>evPast(SELD,a)-evPast(SELD,b)).map(e=>evCard(SELD,e,false)).join('');
   } else list=(all.length?'<p class="nonote one">이 날은 일정이 없어요. '+pn+' 일정을 보여드려요.</p>'+all.slice().sort((a,b)=>evPast(a[0],a[1])-evPast(b[0],b[1])).map(x=>evCard(x[0],x[1],true,true)).join(''):'<p class="nonote">이 날은 일정이 없어요.</p>');
-  const dh='<div class="dayh"><b>'+dayI(SELD)+'('+wdI(SELD)+')</b>'+(SELD===today?'<span class="bd">오늘</span>':'')+(telHref(tel())?'<a class="daytel" href="'+telHref(tel())+'" aria-label="센터에 전화로 문의하기">'+PHONE_SVG+'<span>문의하기</span></a>':'')+'</div>';
+  const dh='<div class="dayh"><b>'+dayI(SELD)+' <span class="dwk">'+wdI(SELD)+'요일</span></b>'+(SELD===today?'<span class="bd">오늘</span>':'')+(telHref(tel())?'<a class="daytel" href="'+telHref(tel())+'" aria-label="센터에 전화로 문의하기">'+PHONE_SVG+'<span>문의하기</span></a>':'')+'</div>';
   const a0=iso(wkStart()), a6=iso(addD(wkStart(),13)), d0=mAnc();
   const range=w?dshI(a0).replace(/\(.\)/,'')+' ~ '+dshI(a6).replace(/\(.\)/,''):d0.getFullYear()+'년 '+(d0.getMonth()+1)+'월';
   const alw='';
@@ -2688,12 +2688,12 @@ html .gcin .gb small.gtm{margin-left:0}
 .dayh .bd{font-size:17px!important}
 .dayh .daytel{position:relative;align-self:center;margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border:1.5px solid #5b7189;border-radius:6px;background:#fff;color:#5b7189;font-size:10px;font-weight:800;line-height:12px;text-decoration:none;white-space:nowrap}
 .dayh .daytel svg{display:block;flex:none;width:12px;height:12px}
+.dayh>b .dwk{font-size:17px;font-weight:700}
 .dayh .daytel span{display:block;position:relative;top:.17em}
 .dayh .daytel::after{content:"";position:absolute;left:-6px;right:-6px;top:-12px;bottom:-12px}
 .ncard .nrow{align-items:baseline;min-height:44px;padding-top:9.3px;padding-bottom:9.3px;line-height:1.4}
 .ncard .nrow i{align-self:center}
 .v7t span{position:relative;top:1.5px}
-.ncard{margin-left:6px;margin-right:6px}
 .nonote.one{white-space:nowrap;font-size:clamp(12px,3.75vw,15px)!important;letter-spacing:-.02em}
 .ncard.evS:not(.past){--c:#3B7DC4}.ncard.evF:not(.past){--c:#3c8a5c}   /* 달력 스티커와 같은 색 */
 .ncard.evS:not(.past),.ncard.evF:not(.past){border:2px solid var(--c)!important;border-left-width:.4rem!important}
